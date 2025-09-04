@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <title>Énigme sécurisée</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+      margin: 0;
+    }
+    input, button {
+      padding: 10px;
+      margin: 8px;
+      border-radius: 6px;
+      border: none;
+      font-size: 1rem;
+    }
+    button { cursor: pointer; }
+    #message {
+      margin-top: 18px;
+      font-size: 1.05rem;
+      color: #8ff08f;
+      display: none;
+      max-width: 640px;
+      word-wrap: break-word;
+      white-space: pre-line;
+    }
+  </style>
+</head>
+<body>
+  <h1>Entre le mot de passe</h1>
+  <input id="password" type="password" placeholder="Mot de passe" autocomplete="off">
+  <button id="okBtn" type="button">Valider</button>
+
+  <p id="message" aria-live="polite"></p>
+
+  <script>
+    // SHA-256 du mot de passe "123456"
+    const correctPasswordHash = "8d969eef6ecad3c29a3a629280e686cf0c3f5d5a86aff3ca12020c923adc6c92";
+
+    // Message encodé en Base64 (UTF-8)
+    const secretMessageEncoded =
+      "Qm9uLCBkJ2TDqXNvbMOpIG1haXMgYydldMOpYWl0IHRyb3AgZHJvbGUg8J+YgAogVm9pY2kgbGUgZGVybmllciBzaXRlIDogaHR0cHM6Ly9lemZlLnZlcmNlbC5hcHAvCgpMZSBtb3QgZGUgcGFzc2UgZXN0IGxhIHLDqXBvbnNlIMOgIGNldHRlIMOpbmlnbWU6CgpNb24gcHJlbWllciBlc3QgbGUgcHLDqW5vbSBkJ3VuIHByw6lzZWRlbnQgcXVpIGdvdXZlcm5hIHBkYW50IGxhIEdyYW5kZSBHdWVycmUsClNvbiBub20gcsOpc29ubmUgZW5jb3JlIGRhbnMgbGVzIHRyYWl0w6lzIGRlIHBhaXMuCk1vbiBzZWNvbmQgcG9zYSBsZXMgcGllZHMgc3VyIGxhIEx1bmUuCkVuc2VtYmxlLCBub3VzIGZvcm1vbnMgdW4gbm9tIHF1aSB1bml0IGxhIHBvbGl0aXF1ZSBldCBsZXMgw6l0b2lsZXMuClF1aSBzdWlzLWplID8=";
+
+    async function sha256Hex(str) {
+      const data = new TextEncoder().encode(str);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      return hashArray.map(b => b.toString(16).padStart(2,'0')).join('');
+    }
+
+    function base64ToUtf8(b64) {
+      const binary = atob(b64);
+      const len = binary.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) bytes[i] = binary.charCodeAt(i);
+      return new TextDecoder().decode(bytes);
+    }
+
+    async function checkPassword() {
+      const raw = document.getElementById('password').value || "";
+      const normalized = raw.trim();
+      const hash = await sha256Hex(normalized);
+      if (hash === correctPasswordHash) {
+        const decoded = base64ToUtf8(secretMessageEncoded);
+        const msgEl = document.getElementById('message');
+        msgEl.textContent = decoded;
+        msgEl.style.display = 'block';
+      } else {
+        alert('Mot de passe incorrect !');
+      }
+    }
+
+    document.getElementById('okBtn').addEventListener('click', checkPassword);
+    document.getElementById('password').addEventListener('keyup', function(e){
+      if (e.key === 'Enter') checkPassword();
+    });
+    document.getElementById('password').focus();
+  </script>
+</body>
+</html>
